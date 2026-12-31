@@ -11,6 +11,12 @@ NearQShare is one portable program for Windows. It works in two ways:
 
 Files go straight between the two devices over your own network. There is no account and no cloud.
 
+## Download
+
+Get `NearQShare.exe` from the [latest release](https://github.com/SerkanES/NearQShare/releases/latest) and start it. There is nothing to install. Keep it in a folder of its own, because it saves its settings beside itself.
+
+The program is not signed, so Windows may show a blue "Windows protected your PC" window the first time. If you got it from this page, choose **More info**, then **Run anyway**. The release page lists the file's SHA-256, to compare with `Get-FileHash NearQShare.exe`.
+
 ## Features
 
 * Sends and receives in both directions, both ways
@@ -88,6 +94,8 @@ cargo build --release
 ```
 
 The program is then `target\x86_64-pc-windows-msvc\release\NearQShare.exe`.
+
+`release.sh` makes the published build, which leaves out the folder names of the PC it is built on.
 
 ```powershell
 cargo test
