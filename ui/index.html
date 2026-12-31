@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NearQShare</title>
+<style>
+@font-face { font-family: Inter; src: url(inter-latin.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Inter; src: url(inter-latin-ext.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+:root {
+  --bg: #07080b; --side: #0a0c10; --card: #101319; --inset: #07080b; --line: #222836; --raised: #1b202b; --edge: #2c3444;
+  --blue: #6ea0ff; --action: #2f68ee; --tint: #16233f; --green: #3ddc97; --green-tint: #10291f; --red: #ff8088;
+  --text: #eef1f7; --soft: #98a2b6; --r-card: 1rem; --r: .625rem;
+  color-scheme: dark;
+  /* 1rem is 16 pixels of the design, which is 1523 by 958. The page scales with the window. */
+  font-size: clamp(11.5px, min(100vw / 95.2, 100vh / 59.9), 22px);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; display: flex; overflow: hidden; background: var(--bg); color: var(--text); font: 400 .9375rem/1.4 Inter, "Segoe UI", sans-serif; user-select: none; cursor: default; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+svg.i { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+h1, h2 { font-size: 1.5rem; line-height: 2.5rem; font-weight: 650; letter-spacing: -.01em; }
+b { font-weight: 600; } small { font-size: .8125rem; color: var(--soft); display: block; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+.grow { flex: 1; min-width: 0; }
+
+/* Shared by everything: frames, buttons, fields */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 2.5rem; padding: 0 1rem; border-radius: var(--r); background: var(--raised); border: 1px solid var(--edge); font-weight: 600; white-space: nowrap; flex: none; }
+.btn:hover:not(:disabled) { background: #262d3b; }
+.btn.main { background: var(--action); border-color: var(--action); color: #fff; } .btn.main:hover:not(:disabled) { background: #4379f3; }
+.btn.square { width: 2.5rem; padding: 0; color: var(--soft); } .btn.square:hover { color: var(--text); }
+.field { height: 2.5rem; display: flex; align-items: center; padding: 0 .75rem; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r); }
+.icon-btn { display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: var(--r); color: var(--soft); flex: none; } .icon-btn:hover { background: var(--raised); color: var(--text); }
+.disc { width: 2.5rem; height: 2.5rem; border-radius: var(--r); background: var(--tint); color: var(--blue); display: grid; place-items: center; flex: none; font-size: .6875rem; font-weight: 700; }
+.disc.img { background: #10302f; color: #5fd6d0; } .disc.pdf { background: #381c28; color: #ff93a8; } .disc.vid { background: #281e47; color: #b9a2ff; } .disc.aud { background: #35280f; color: #f0c069; }
+.switch { width: 2.75rem; height: 1.5rem; border-radius: .75rem; background: #39425a; position: relative; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; left: .1875rem; top: .1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+[aria-checked=true] > .switch { background: var(--action); } [aria-checked=true] > .switch::after { transform: translateX(1.25rem); }
+.empty { color: var(--soft); }
+.head { display: flex; align-items: center; gap: .625rem; } .head h2 { flex: 1; min-width: 0; }
+
+/* Left side */
+aside { width: 18.75rem; flex: none; background: var(--side); border-right: 1px solid var(--line); padding: 1.25rem; display: flex; flex-direction: column; min-height: 0; }
+.brand { display: flex; align-items: center; gap: .75rem; } .brand b { display: block; font-size: 1.125rem; line-height: 1.25; }
+.logo { width: 2.5rem; height: 2.5rem; border-radius: var(--r); background: var(--action); display: grid; place-items: center; } .logo svg { width: 1.6875rem; height: 1.6875rem; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .logo + .logo { margin-left: -.375rem; }
+.radar { display: block; width: 9.75rem; height: 9.75rem; margin: .875rem auto .625rem; flex: 0 1 auto; min-height: 5.625rem; }
+.radar circle { fill: #6ea0ff08; stroke: var(--blue); stroke-width: 1.8; transition: stroke .3s; } .radar g { fill: none; stroke: var(--blue); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.off .radar circle { stroke: #465064; } .off .radar g { stroke: #7d879a; }
+@media (prefers-reduced-motion: no-preference) {
+  aside:not(.off) .radar circle { animation: ring 3.6s ease-in-out infinite; }
+  aside:not(.off) .radar circle:nth-child(2) { animation-delay: -.5s; } aside:not(.off) .radar circle:nth-child(1) { animation-delay: -1s; }
+  @keyframes ring { 50% { stroke-opacity: .25; } }
+}
+.device { text-align: center; font-size: 1.125rem; font-weight: 600; }
+.status { display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--green); font-size: .875rem; margin: .125rem 0 1rem; }
+.status::before, .dot { content: ""; width: .5625rem; height: .5625rem; border-radius: 50%; background: currentColor; flex: none; } .off .status { color: var(--soft); }
+.box { padding: .8125rem; width: 100%; flex: none; } .box + .box { margin-top: .75rem; }
+.receive { display: flex; align-items: center; gap: .75rem; } .receive:hover { background: #151922; } .receive b { display: block; }
+aside > .near { flex: 1 1 8rem; min-height: 7rem; margin-bottom: .75rem; display: flex; flex-direction: column; } .near h3 { text-align: center; font-size: 1.125rem; font-weight: 600; margin-bottom: .375rem; }
+#nearby { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -.375rem; } #nearby .empty { padding: .25rem .375rem; font-size: .875rem; text-align: center; }
+.peer { display: flex; align-items: center; border-radius: var(--r); } .peer:hover { background: var(--raised); }
+.pick { display: flex; align-items: center; gap: .75rem; flex: 1; min-width: 0; padding: .5rem; border-radius: var(--r); } .pick b { display: block; } .peer .dot { color: var(--green); margin: 0 .5rem 0 .375rem; }
+aside > .btn { width: 100%; } aside > .btn + .btn { margin-top: .625rem; }
+
+/* Right side: every frame holds its own title and buttons */
+main { flex: 1; min-width: 0; padding: 1.25rem 1.5rem; overflow-y: auto; }
+#home { display: grid; grid-template-columns: minmax(0, 1fr) 26.25rem; grid-template-rows: auto auto minmax(12.5rem, 1fr); gap: 1rem; }
+#home > .card { padding: .8125rem 1.25rem .9375rem; min-width: 0; }
+#queue { height: 12.25rem; overflow-y: auto; margin-top: .375rem; position: relative; }
+.file { display: flex; align-items: center; gap: .875rem; height: 4.0625rem; } .file + .file, .act + .act { border-top: 1px solid var(--line); } .words { flex: 1; min-width: 0; } .words b { display: block; }
+.drop { position: absolute; inset: .5rem 0 .125rem; border: 1.5px dashed var(--edge); border-radius: var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; color: var(--soft); } .drop:hover { border-color: var(--blue); color: var(--text); } .drop .i { width: 1.75rem; height: 1.75rem; color: var(--blue); }
+.label { margin: 0 0 .25rem; } .path .i { color: var(--blue); margin-right: .625rem; } .path span { user-select: text; }
+.right { display: flex; justify-content: flex-end; gap: .625rem; margin-top: .625rem; }
+.session { margin: .375rem 0; } .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; } .stats .field { justify-content: space-between; gap: .5rem; } .stats small, .stats b { white-space: nowrap; }
+.verify { display: flex; align-items: center; gap: .375rem; color: var(--green); } .verify .i { width: 1rem; height: 1rem; } .verify.bad { color: var(--red); } .verify.none { color: var(--soft); } .verify.none .i { display: none; }
+
+.portal { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; } .portal > p { color: var(--soft); margin-top: .25rem; }
+#portal-on { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .625rem; margin-top: .75rem; }
+.qr { background: #fff; border-radius: var(--r); padding: .8125rem; display: block; width: 13.75rem; height: 13.75rem; } .qr svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+.pinrow { width: 100%; display: flex; align-items: center; gap: .875rem; padding: .5625rem .75rem .5625rem 1rem; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r); }
+.pin { font-size: 1.5625rem; font-weight: 700; letter-spacing: .1em; color: var(--blue); line-height: 1.2; user-select: text; } .pin span + span { margin-left: .3em; } .ends { text-align: right; }
+.addr { width: 100%; display: flex; gap: .625rem; } .addr span { user-select: text; }
+.link { color: var(--blue); font-size: .875rem; font-weight: 600; border-radius: .375rem; } .link:hover { text-decoration: underline; }
+.off-note { margin: auto; text-align: center; color: var(--soft); } .off-note .btn { margin-top: .875rem; }
+
+.activity { grid-column: 1 / 3; display: flex; flex-direction: column; min-height: 0; } .activity h2 { flex: none; } .activity .head small { font-size: .875rem; flex: 1; margin-left: .25rem; }
+#activity { flex: 1; min-height: 0; overflow-y: auto; margin-top: .375rem; } #activity .empty { height: 100%; display: grid; place-items: center; }
+.act { display: flex; align-items: center; gap: .875rem; height: 4.35rem; } .act .words { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; } .act small { grid-column: 1 / 3; }
+.act.active small, .act.waiting small { grid-area: 1 / 2; align-self: center; color: var(--blue); } .bar { grid-area: 2 / 1 / 3 / 3; height: .375rem; border-radius: .1875rem; background: var(--raised); margin-top: .5rem; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--action); transition: width .15s linear; }
+.act.done .disc { background: var(--green-tint); color: var(--green); } .act.done small { color: var(--green); } .act.failed small { color: var(--red); }
+
+/* Settings page */
+#settings-page .card { max-width: 50rem; margin: .875rem 0 .75rem; }
+.row { display: flex; align-items: center; gap: 1.5rem; padding: 1.0625rem 1.25rem; width: 100%; } .row + .row { border-top: 1px solid var(--line); } .row .words { flex: 1; }
+input, select { background: var(--inset); border: 1px solid var(--edge); border-radius: var(--r); height: 2.5rem; padding: 0 .75rem; width: 19.5rem; user-select: text; } select { padding: 0 .5rem; }
+.check { display: flex; align-items: center; gap: .875rem; } select:disabled { opacity: .5; }
+input[type=checkbox] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: .375rem; cursor: pointer; }
+input[type=checkbox]:checked { border-color: var(--action); background: var(--action) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 1.125rem no-repeat; }
+
+/* Windows on top */
+dialog { margin: auto; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--card); color: var(--text); padding: 1.625rem; width: 30rem; max-width: 90vw; box-shadow: 0 2rem 6rem #000c; } dialog::backdrop { background: #000b; }
+dialog h2 { line-height: 1.35; margin-bottom: .25rem; } dialog p { color: var(--soft); } dialog .qr { width: 21rem; height: 21rem; margin: 1.25rem auto; padding: 1.25rem; }
+.actions { display: flex; justify-content: flex-end; gap: .625rem; margin-top: 1.375rem; } .big-pin { font-size: 2.25rem; font-weight: 700; letter-spacing: .14em; color: var(--blue); text-align: center; margin: .875rem 0 .125rem; }
+#offer ul { list-style: none; padding: .625rem .875rem; margin: .875rem 0 0; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r); max-height: 11.875rem; overflow: auto; } #offer li { padding: .1875rem 0; }
+#code-foot { text-align: center; user-select: text; color: var(--text); } #offer-note { text-align: center; }
+#toast { position: fixed; left: 50%; bottom: 1.75rem; transform: translate(-50%, 1rem); background: var(--raised); border: 1px solid var(--edge); padding: .75rem 1.25rem; border-radius: var(--r); box-shadow: 0 1rem 3rem #000b; opacity: 0; pointer-events: none; transition: .2s; max-width: 80vw; z-index: 5; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
+#dropping { position: fixed; inset: 0; background: #07080be0; display: grid; place-items: center; z-index: 9; font-size: 1.5rem; font-weight: 650; } #dropping div { border: 2px dashed var(--blue); border-radius: var(--r-card); padding: 5rem 8rem; background: #16233f99; }
+::-webkit-scrollbar { width: .5625rem; } ::-webkit-scrollbar-thumb { background: #2a3140; border-radius: .5625rem; }
+</style>
+</head>
+<body>
+<svg hidden>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+<symbol id="i-laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol>
+<symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" ry="2" /> <line x1="12" x2="12.01" y1="18" y2="18" /></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol>
+<symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 17V3" /> <path d="m6 11 6 6 6-6" /> <path d="M19 21H5" /></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></symbol>
+<symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M10 16h.01" /> <path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /> <path d="M21.946 12.013H2.054" /> <path d="M6 16h.01" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="M12 8v4" /> <path d="M12 16h.01" /></symbol>
+<symbol id="i-qr-code" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+<symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+</svg>
+<aside id="side">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M22.8 10.92A10.86 10.86 0 0 0 1.44 9.48H11.64M9.44 7.28l2.2 2.2-2.2 2.2M1.2 13.08A10.86 10.86 0 0 0 22.56 14.52H12.36M14.56 12.32l-2.2 2.2 2.2 2.2"/></svg></div><div class="logo"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="1.6" fill="#fff" stroke="none"/><path d="M10.5 8.6a5 5 0 0 1 0 6.8M14 6a9 9 0 0 1 0 12M17.6 3.6a13 13 0 0 1 0 16.8"/></svg></div><div><b>NearQShare</b><small id="version"></small></div></div>
+  <svg class="radar" viewBox="0 0 290 290" aria-hidden="true">
+    <circle cx="145" cy="145" r="142" stroke-opacity=".25"/><circle cx="145" cy="145" r="117" stroke-opacity=".45"/><circle cx="145" cy="145" r="92" stroke-opacity=".7"/><circle cx="145" cy="145" r="67"/>
+    <g><rect x="124" y="125" width="42" height="31" rx="3"/><path d="M118 164h54"/></g>
+  </svg>
+  <div class="device cut" id="device"></div>
+  <div class="status" id="status" role="status"></div>
+  <button class="card box receive" id="receive" role="switch" aria-checked="false">
+    <span class="disc"><svg class="i"><use href="#i-radio"/></svg></span>
+    <span class="grow"><b id="receive-text"></b><small class="num" id="receive-time"></small></span>
+    <span class="switch"></span>
+  </button>
+  <div class="card box near"><h3>Nearby Phones</h3><div id="nearby"></div></div>
+  <button class="btn" id="hide"><svg class="i"><use href="#i-tray"/></svg>Minimize to System Tray</button>
+  <button class="btn" id="open-settings"><svg class="i"><use href="#i-settings"/></svg>Settings</button>
+</aside>
+
+<main id="home">
+  <section class="card">
+    <div class="head"><h2 class="cut">Send to Phone</h2><button class="btn" id="clear">Clear</button><button class="btn main" id="add"><svg class="i"><use href="#i-plus"/></svg>Add files</button></div>
+    <div id="queue"></div>
+  </section>
+  <section class="card portal">
+    <div class="head"><h2 class="cut">Transfer via Web Portal</h2></div>
+    <p>No Quick Share on the phone? Scan the code with its camera to send and get files in the browser.</p>
+    <div id="portal-on">
+      <button class="qr" id="portal-qr" aria-label="Show the code larger"></button>
+      <div class="pinrow"><div class="grow"><small>Pairing PIN</small><div class="pin num"><span id="pin"></span><span id="pin2"></span></div></div><div class="ends"><small>Expires in</small><b class="num" id="pin-left"></b></div><button class="btn square" id="new-pin" title="New PIN" aria-label="New PIN"><svg class="i"><use href="#i-rotate-ccw"/></svg></button></div>
+      <div class="addr"><div class="field grow"><span class="cut" id="url"></span></div><button class="btn square" id="copy-url" title="Copy the address" aria-label="Copy the address"><svg class="i"><use href="#i-copy"/></svg></button></div>
+      <button class="link" id="larger">Show a larger code</button>
+    </div>
+    <div class="off-note" id="portal-off"><div></div><button class="btn main">Turn on</button></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2 class="cut">Receive from Phone</h2><button class="link" id="how">How...</button></div>
+    <small class="label">Save folder</small>
+    <div class="field path"><svg class="i"><use href="#i-hard-drive"/></svg><span class="cut" id="folder"></span></div>
+    <div class="right"><button class="btn" id="open-folder">Open Folder</button><button class="btn" id="change-folder">Change Folder</button></div>
+    <small class="session">This session</small>
+    <div class="stats">
+      <div class="field"><small>Files received</small><b id="files-received"></b></div>
+      <div class="field"><small>Data transferred</small><b id="bytes-moved"></b></div>
+      <div class="field"><small>Integrity</small><span class="verify" id="verify" title="Checked with SHA-256"><svg class="i"><use href="#i-shield-check"/></svg><b></b></span></div>
+    </div>
+  </section>
+  <section class="card activity">
+    <div class="head"><h2 style="flex:none">Activity</h2><small class="cut">Files sent and received since NearQShare was opened</small><button class="btn" id="clear-finished">Clear finished</button></div>
+    <div id="activity"></div>
+  </section>
+</main>
+
+<main id="settings-page" hidden>
+  <div class="head"><button class="btn square" id="back" aria-label="Back"><svg class="i"><use href="#i-arrow-left"/></svg></button><h1>Settings</h1></div>
+  <div class="card">
+    <label class="row"><span class="words"><b>Device name on this PC</b><small>Kept for this PC only. Another PC starts with its own name.</small></span><input id="set-name" maxlength="40" spellcheck="false"></label>
+    <label class="row"><span class="words"><b>When receiving is on</b><small>How long this PC stays visible to nearby phones.</small></span><select id="set-always"><option value="yes">Always visible</option><option value="no">Visible for 10 minutes</option></select></label>
+    <button class="row" id="set-portal" role="switch"><span class="words"><b>Web portal</b><small>Lets phones and PCs on your network connect with the PIN.</small></span><span class="switch"></span></button>
+    <label class="row"><span class="words"><b>Web portal port</b><small>If another program uses it, the next free one is taken.</small></span><input id="set-port" type="number" min="1024" max="65535"></label>
+    <div class="row"><label class="words check"><input id="set-autostart" type="checkbox"><span><b>Run when Windows starts</b><small>Set for this PC only.</small></span></label><select id="set-start" aria-label="When Windows starts it"><option value="screen">Stay on Screen</option><option value="tray">Minimize to Notification Area</option></select></div>
+    <label class="row"><span class="words"><b>When clicking on [X] button</b><small>The icon by the clock opens NearQShare again. Right-click it to exit.</small></span><select id="set-close"><option value="end">Terminate this program immediately</option><option value="tray">Minimize to Notification Area</option></select></label>
+    <div class="row"><span class="words"><b>Create a shortcut at desktop</b><small>Files dropped on the shortcut are added for sending.</small></span><button class="btn" id="shortcut">Create Shortcut</button></div>
+  </div>
+</main>
+
+<dialog id="offer"><h2 id="offer-title"></h2><p id="offer-text"></p><ul id="offer-files"></ul><div class="big-pin num" id="offer-pin"></div><p id="offer-note">Check that the phone shows the same PIN.</p><div class="actions"><button class="btn" id="decline">Decline</button><button class="btn main" id="accept">Accept</button></div></dialog>
+<dialog id="help" aria-labelledby="help-title"><h2 id="help-title">How to send from your phone</h2><p>Select files on your phone. Tap Share, then Quick Share. Select your PC name, then accept the transfer confirmation on this PC.</p><div class="actions"><button class="btn" id="help-close">Close</button></div></dialog>
+<dialog id="code"><h2>Connect with a browser</h2><p>Scan the code with a phone on the same Wi-Fi, or open the address and enter the PIN.</p><div class="qr" id="code-qr"></div><p class="num" id="code-foot"></p><div class="actions"><button class="btn" id="code-close">Close</button></div></dialog>
+<div id="toast" role="status"></div>
+<div id="dropping" hidden><div>Drop to add files</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const send = (cmd, more) => window.ipc?.postMessage(JSON.stringify({ cmd, ...more }));
+let state, at = 0, offerId, bigCode, toastId = 0, toastTimer;
+
+const svgNs = "http://www.w3.org/2000/svg";
+function icon(name) {
+  const svg = document.createElementNS(svgNs, "svg"), use = document.createElementNS(svgNs, "use");
+  svg.setAttribute("class", "i"); use.setAttribute("href", "#i-" + name); svg.append(use); return svg;
+}
+function el(tag, cls, ...inside) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside); return e; }
+// Only touches what changed, so a click or a selection survives the updates during a transfer.
+function text(e, value) { if (e.textContent !== value) e.textContent = value; }
+function list(box, items, make, update, empty) {
+  const known = new Map([...box.children].filter(c => c.dataset.id).map(c => [c.dataset.id, c]));
+  const wanted = items.map(item => {
+    let row = known.get(item.id);
+    if (!row) { row = make(item); row.dataset.id = item.id; }
+    update(row, item); return row;
+  });
+  if (!wanted.length && empty) {
+    let note = box.querySelector(":scope > .none");
+    if (!note) { note = empty(); note.classList.add("none"); }
+    wanted.push(note);
+  }
+  wanted.forEach((row, i) => { if (box.children[i] !== row) box.insertBefore(row, box.children[i] || null); });
+  while (box.children.length > wanted.length) box.lastChild.remove();
+}
+function size(n) {
+  const units = ["B", "KB", "MB", "GB", "TB"]; let u = 0;
+  while (n >= 1023.5 && u < 4) { n /= 1024; u++; }
+  return (u && n < 9.95 ? n.toFixed(1) : Math.round(n)) + " " + units[u];
+}
+const clock = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const plural = (n, one) => n + " " + one + (n === 1 ? "" : "s");
+const deviceIcon = kind => kind === "tablet" ? "tablet" : kind === "computer" ? "laptop" : "smartphone";
+function fileType(name) {
+  const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+  if (/^(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|raw|dng)$/.test(ext)) return ["IMG", "img"];
+  if (/^(mp4|mov|mkv|avi|webm|m4v|3gp|wmv)$/.test(ext)) return ["VID", "vid"];
+  if (/^(mp3|m4a|wav|flac|ogg|opus|aac|wma)$/.test(ext)) return ["AUD", "aud"];
+  if (ext === "pdf") return ["PDF", "pdf"];
+  return [ext && ext.length <= 4 ? ext.toUpperCase() : "FILE", ""];
+}
+function drawCode(box, code) {
+  const path = code?.path || "";
+  if (box.dataset.path === path) return;
+  box.dataset.path = path; box.replaceChildren();
+  if (!code) return;
+  const svg = document.createElementNS(svgNs, "svg"), p = document.createElementNS(svgNs, "path");
+  svg.setAttribute("viewBox", `0 0 ${code.width} ${code.width}`); p.setAttribute("d", path); p.setAttribute("fill", "#000");
+  svg.append(p); box.append(svg);
+}
+
+function details(t) {
+  switch (t.phase) {
+    case "waiting": return (t.outgoing ? "Waiting for the phone to accept" : "Waiting") + (t.pin ? " · PIN " + t.pin : "");
+    case "active": return `${size(t.done)} of ${size(t.total)}` + (t.speed ? ` · ${size(t.speed)}/s` : "");
+    case "done": return (t.outgoing ? "Sent" : "Received") + (t.total ? " · " + size(t.total) : "");
+    case "declined": return "Declined on the phone";
+    case "cancelled": return "Cancelled";
+    default: return t.note || "The connection was lost";
+  }
+}
+
+window.nw = {
+  state(next) {
+    state = next; at = Date.now();
+    const p = state.portal;
+    $("side").classList.toggle("off", !state.receiving);
+    text($("device"), state.device); text($("version"), "Version " + state.version);
+    text($("receive-text"), state.receiving ? "Receiving is on" : "Receiving is off");
+    $("receive").setAttribute("aria-checked", state.receiving);
+    text($("status"), state.quickshareError ? "Quick Share could not start" : state.receiving ? "Visible to nearby phones" : "Hidden from nearby phones");
+    $("status").title = state.quickshareError || "";
+
+    const nearby = [...state.peers.map(d => ({ ...d, via: "Quick Share" })),
+                    ...state.browsers.map(d => ({ ...d, via: "Web portal", web: true }))];
+    list($("nearby"), nearby, d => {
+      const pick = el("button", "pick", el("span", "disc", icon(deviceIcon(d.kind))), el("span", "cut", el("b", "cut"), el("small")));
+      pick.onclick = () => send(d.web ? "call" : "send", { id: d.id });
+      const row = el("div", "peer", pick);
+      if (d.web) {
+        const off = el("button", "icon-btn", icon("x")); off.title = "Disconnect"; off.setAttribute("aria-label", "Disconnect " + d.name);
+        off.onclick = () => send("disconnect", { id: d.id }); row.append(off);
+      }
+      row.append(el("span", "dot")); return row;
+    }, (row, d) => { text(row.querySelector("b"), d.name); text(row.querySelector("small"), d.via); }, () => el("p", "empty"));
+    const none = $("nearby").querySelector(".none");
+    if (none) text(none, state.queue.length ? "Looking for phones. Keep the phone unlocked, with Quick Share open." : "Add files to look for nearby phones.");
+
+    list($("queue"), state.queue, f => {
+      const [label, cls] = fileType(f.name), remove = el("button", "icon-btn", icon("x"));
+      remove.setAttribute("aria-label", "Remove " + f.name); remove.onclick = () => send("remove", { id: f.id });
+      const name = el("b", "cut", f.name); name.title = f.name;
+      return el("div", "file", el("span", "disc " + cls, label), el("div", "words", name, el("small", "", size(f.size))), remove);
+    }, () => {}, () => { const b = el("button", "drop", icon("upload"), "Drop files here, or click to choose"); b.onclick = () => send("add"); return b; });
+    $("clear").disabled = !state.queue.length;
+
+    text($("folder"), state.folder); $("folder").title = state.folder;
+    text($("files-received"), String(state.filesReceived)); text($("bytes-moved"), size(state.bytesMoved));
+    $("verify").classList.toggle("bad", !state.integrityOk);
+    const checked = state.filesReceived > 0; text($("verify").querySelector("b"), !state.integrityOk ? "Mismatch" : checked ? "Verified" : "No files yet");
+    $("verify").classList.toggle("none", state.integrityOk && !checked);
+    $("verify").querySelector("use").setAttribute("href", state.integrityOk ? "#i-shield-check" : "#i-shield-alert");
+
+    const up = p.on && p.url;
+    $("portal-on").hidden = !up; $("portal-off").hidden = !!up;
+    text($("portal-off").firstElementChild, p.error || (p.on ? "Connect this PC to a network to use the web portal." : "The web portal is off."));
+    $("portal-off").lastElementChild.hidden = p.on;
+    drawCode($("portal-qr"), p.code); text($("pin"), p.pin.slice(0, 3)); text($("pin2"), p.pin.slice(3)); text($("url"), p.url);
+
+    list($("activity"), state.transfers, t => {
+      const x = el("button", "icon-btn", icon("x")); x.onclick = () => send("dismiss", { id: t.id });
+      const more = el("button", "btn"); more.onclick = () => state.transfers.find(now => now.id === t.id)?.hasText ? send("copyText", { id: t.id }) : send("openFolder");
+      return el("div", "act", el("span", "disc", icon(deviceIcon(t.kind))), el("div", "words", el("b", "cut"), el("div", "bar", el("i")), el("small")), more, x);
+    }, (row, t) => {
+      const over = !["waiting", "active"].includes(t.phase);
+      row.className = "act " + t.phase; text(row.querySelector("b"), t.title); text(row.querySelector("small"), details(t));
+      row.querySelector(".bar").hidden = over; row.querySelector(".bar i").style.width = (t.total ? 100 * t.done / t.total : 0) + "%";
+      const more = row.querySelector(".btn"); more.hidden = !t.hasText && (t.outgoing || t.phase !== "done"); text(more, t.hasText ? "Copy text" : "Open Folder");
+      row.lastElementChild.setAttribute("aria-label", (over ? "Remove " : "Cancel ") + t.title); row.lastElementChild.title = over ? "Remove" : "Cancel";
+    }, () => el("p", "empty", "Transfers show up here."));
+    $("clear-finished").disabled = !state.transfers.some(t => !["waiting", "active"].includes(t.phase));
+
+    $("set-autostart").checked = state.autostart; $("set-start").disabled = !state.autostart;
+    $("set-portal").setAttribute("aria-checked", p.on);
+    for (const [id, value] of [["set-name", state.device], ["set-always", state.receiveAlways ? "yes" : "no"], ["set-start", state.startInTray ? "tray" : "screen"], ["set-close", state.closeToTray ? "tray" : "end"], ["set-port", String(p.port)]])
+      if (document.activeElement !== $(id)) $(id).value = value;
+
+    showOffer(); showCode(); tick();
+    if (state.toast.id !== toastId) {
+      toastId = state.toast.id; text($("toast"), state.toast.text); $("toast").classList.add("on");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 4500);
+    }
+  },
+  dropping(on) { $("dropping").hidden = !on; },
+};
+
+function showOffer() {
+  const o = state.offers[0], box = $("offer");
+  if (!o) { offerId = undefined; if (box.open) box.close(); return; }
+  if (offerId !== o.id) {
+    offerId = o.id;
+    text($("offer-title"), `${o.from} wants to send you ${o.files.length ? plural(o.files.length, "file") : "text"}`);
+    text($("offer-text"), o.total ? size(o.total) : "");
+    $("offer-files").replaceChildren(...(o.files.length ? o.files : [o.text || "Text"]).map(f => el("li", "cut", f)));
+    text($("offer-pin"), o.pin || ""); $("offer-note").hidden = !o.pin;
+  }
+  if (!box.open) { box.showModal(); $("accept").focus(); }
+}
+function showCode() {
+  const box = $("code");
+  if (!bigCode || !state.portal.on || !state.portal.url) { if (box.open) box.close(); return; }
+  drawCode($("code-qr"), state.portal.code);
+  text($("code-foot"), `${state.portal.url}   PIN ${state.portal.pin}`);
+  if (!box.open) box.showModal();
+}
+function tick() {
+  if (!state) return;
+  const gone = Math.floor((Date.now() - at) / 1000), left = s => clock(Math.max(0, s - gone));
+  text($("pin-left"), left(state.portal.pinLeft));
+  text($("receive-time"), !state.receiving ? "Click to turn on" : state.receiveLeft != null ? left(state.receiveLeft) + " left" : state.receiveAlways ? "Always" : "For 10 minutes");
+}
+setInterval(tick, 500);
+
+const settings = open => { $("settings-page").hidden = !open; $("home").hidden = open; };
+const closeCode = () => { bigCode = false; $("code").close(); };
+$("receive").onclick = () => send("receive", { on: !state.receiving });
+$("add").onclick = () => send("add");
+$("clear").onclick = () => send("clear");
+$("open-folder").onclick = () => send("openFolder");
+$("change-folder").onclick = () => send("changeFolder");
+$("new-pin").onclick = () => send("newPin");
+$("copy-url").onclick = () => send("copyUrl");
+$("clear-finished").onclick = () => send("clearFinished");
+$("open-settings").onclick = () => settings(true);
+$("back").onclick = () => settings(false);
+$("hide").onclick = () => send("hide");
+$("portal-qr").onclick = $("larger").onclick = () => {
+  if (state.portal.on && state.portal.url) { bigCode = true; showCode(); }
+  else if (!state.portal.on) send("portal", { on: true });
+};
+$("portal-off").lastElementChild.onclick = () => send("portal", { on: true });
+$("code-close").onclick = closeCode; $("code").oncancel = e => { e.preventDefault(); closeCode(); };
+$("how").onclick = () => $("help").showModal(); $("help-close").onclick = () => $("help").close();
+$("accept").onclick = () => send("answer", { id: offerId, on: true });
+$("decline").onclick = () => send("answer", { id: offerId, on: false });
+$("offer").oncancel = e => { e.preventDefault(); send("answer", { id: offerId, on: false }); };
+$("set-name").onchange = e => send("name", { text: e.target.value });
+$("set-always").onchange = e => send("always", { on: e.target.value === "yes" });
+$("set-autostart").onchange = e => send("autostart", { on: e.target.checked });
+$("set-start").onchange = e => send("startInTray", { on: e.target.value === "tray" });
+$("set-close").onchange = e => send("closeToTray", { on: e.target.value === "tray" });
+$("shortcut").onclick = () => send("shortcut");
+$("set-portal").onclick = () => send("portal", { on: !state.portal.on });
+$("set-port").onchange = e => { if (e.target.checkValidity() && e.target.value) send("port", { port: +e.target.value }); else e.target.value = state.portal.port; };
+onkeydown = e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) settings(false); if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); };
+oncontextmenu = e => { if (!e.target.matches("input")) e.preventDefault(); };
+send("ready");
+</script>
+</body>
+</html>
